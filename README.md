@@ -424,3 +424,4 @@ Integration point: immediately after Step 4 (mask algebra), before Step 5 refine
 - Use object storage (S3/R2/GCS) for generated assets beyond MVP stage.
 - Add request IDs + structured logs for traceability.
 - Keep a cache mount (`HF_HOME`) so restarts do not re-download models.
+# Remove-bg-briefnet
