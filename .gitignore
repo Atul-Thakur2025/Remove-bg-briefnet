@@ -1,0 +1,16 @@
+venv/
+venv_py38_backup_20260313_150130/
+__pycache__/
+*.pyc
+
+outputs/
+service.log
+
+.vscode/
+
+# Large local artifacts
+yolov8n-seg.pt
+BiRefNet/models/*.pth
+
+# Git metadata in nested clone folder
+BiRefNet/.git/

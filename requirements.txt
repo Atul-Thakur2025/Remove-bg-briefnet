@@ -1,0 +1,30 @@
+# ============================================================
+# Jewelry Background Removal Pipeline - Pinned Dependencies
+# Python 3.10+
+# ============================================================
+
+# --- FastAPI service layer ---
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+aiofiles==24.1.0
+
+# --- Core ML runtime (CPU by default, CUDA wheel can be installed separately) ---
+# CUDA note: for GPU, install matching torch/torchvision wheels from https://download.pytorch.org/whl/
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.49.0
+huggingface_hub==0.29.1
+timm==1.0.25
+einops==0.8.2
+kornia==0.8.2
+
+# --- CV + image processing ---
+Pillow==11.1.0
+opencv-python-headless==4.11.0.86
+numpy==1.26.4
+scikit-learn==1.6.1
+ultralytics==8.3.89
+
+# --- Runtime observability (health endpoint memory metrics) ---
+psutil==7.0.0

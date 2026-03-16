@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jewelry Background Removal Studio</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --panel: #141414;
+      --panel-2: #1b1b1b;
+      --text: #f5f0e8;
+      --muted: #b4ab9c;
+      --border: #2e2a23;
+      --gold: #c9a96e;
+      --gold-soft: rgba(201, 169, 110, 0.18);
+      --error-bg: rgba(188, 58, 58, 0.16);
+      --error-border: rgba(219, 98, 98, 0.46);
+      --radius: 14px;
+      --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 10% 0%, #111111 0%, #0a0a0a 45%, #050505 100%);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100%;
+    }
+
+    body {
+      padding: 28px 18px 40px;
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .headline {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .headline h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2.3vw, 1.9rem);
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .headline h1 span {
+      color: var(--gold);
+    }
+
+    .headline p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+    }
+
+    .upload-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(0, 0, 0, 0.2));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .drop-zone {
+      position: relative;
+      border: 2px dashed #4a3f2d;
+      border-radius: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease;
+      background: rgba(17, 15, 12, 0.5);
+      overflow: hidden;
+    }
+
+    .drop-zone:hover {
+      border-color: var(--gold);
+      background: rgba(24, 20, 13, 0.7);
+    }
+
+    .drop-zone.dragging {
+      border-color: var(--gold);
+      background: rgba(34, 28, 17, 0.86);
+    }
+
+    .drop-zone.dragging::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 14px;
+      background: linear-gradient(
+        110deg,
+        rgba(201, 169, 110, 0),
+        rgba(201, 169, 110, 0.35),
+        rgba(201, 169, 110, 0)
+      );
+      background-size: 220% 100%;
+      animation: shimmer 1.2s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes shimmer {
+      from {
+        background-position: 220% 0;
+      }
+      to {
+        background-position: -120% 0;
+      }
+    }
+
+    .drop-icon {
+      font-size: 2rem;
+      opacity: 0.72;
+      margin-bottom: 8px;
+    }
+
+    .drop-zone .title {
+      font-size: 1.04rem;
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .drop-zone .title strong {
+      color: var(--gold);
+    }
+
+    .drop-zone .sub {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .file-meta {
+      margin-top: 12px;
+      color: var(--gold);
+      font-size: 0.84rem;
+      min-height: 1.2rem;
+      text-align: center;
+    }
+
+    .inline-error {
+      margin-top: 12px;
+      color: #ef9f9f;
+      font-size: 0.84rem;
+      text-align: center;
+      min-height: 1.2rem;
+    }
+
+    .status-box {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .status-box.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(201, 169, 110, 0.22);
+      border-top-color: var(--gold);
+      animation: spin 0.72s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    #statusText {
+      color: var(--muted);
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+    }
+
+    .error-panel {
+      margin-top: 14px;
+      display: none;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: #f2c8c8;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .error-panel.visible {
+      display: block;
+    }
+
+    .error-actions {
+      margin-top: 10px;
+    }
+
+    .results {
+      display: none;
+      margin-top: 24px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(0, 0, 0, 0.25));
+    }
+
+    .results.visible {
+      display: block;
+    }
+
+    .results-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .meta-line {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .meta-line b {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      background: transparent;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover {
+      background: var(--gold-soft);
+      color: #f8e6c4;
+    }
+
+    .btn.secondary {
+      border-color: #4b4437;
+      color: var(--muted);
+    }
+
+    .compare-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      overflow: auto;
+      padding: 8px;
+    }
+
+    .comparison {
+      position: relative;
+      border: 1px solid #3a3329;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f0f0f;
+      touch-action: none;
+      user-select: none;
+      max-width: 100%;
+    }
+
+    .comparison img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      background: #0f0f0f;
+    }
+
+    .processed-layer {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #f4e7cc;
+      left: calc(50% - 1px);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+    }
+
+    .knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(16, 16, 16, 0.95);
+      border: 1px solid var(--gold);
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-size: 13px;
+    }
+
+    .knob::before {
+      content: "↔";
+      transform: translateY(-1px);
+    }
+
+    .tag {
+      position: absolute;
+      top: 10px;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 99px;
+      padding: 5px 10px;
+      background: rgba(10, 10, 10, 0.66);
+      color: #f8f0e4;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .tag.left {
+      left: 10px;
+    }
+
+    .tag.right {
+      right: 10px;
+      border-color: rgba(201, 169, 110, 0.45);
+      color: var(--gold);
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 22px 12px 30px;
+      }
+
+      .upload-card {
+        padding: 14px;
+      }
+
+      .drop-zone {
+        min-height: 180px;
+      }
+
+      .btn-row {
+        width: 100%;
+      }
+
+      .btn {
+        flex: 1;
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="headline">
+      <h1>Jewelry <span>Background Removal</span> Studio</h1>
+      <p>Pure segmentation and compositing. Product pixels remain unchanged.</p>
+    </div>
+
+    <div class="upload-card">
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Upload image">
+        <div class="drop-icon">◇</div>
+        <div class="title">Drop image here or <strong>click to browse</strong></div>
+        <div class="sub">Accepted: JPEG, PNG, WebP · Max size: 20MB</div>
+      </div>
+      <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" />
+      <div id="fileMeta" class="file-meta"></div>
+      <div id="inlineError" class="inline-error"></div>
+
+      <div id="statusBox" class="status-box" aria-live="polite">
+        <div class="spinner"></div>
+        <div id="statusText">Waiting...</div>
+      </div>
+
+      <div id="errorPanel" class="error-panel">
+        <div id="errorMessage"></div>
+        <div class="error-actions">
+          <button id="tryAnotherBtn" class="btn secondary" type="button">Try another image</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="results" class="results" aria-live="polite">
+      <div class="results-top">
+        <div id="metaLine" class="meta-line"></div>
+        <div class="btn-row">
+          <a id="downloadPng" class="btn" href="#" download>Download PNG</a>
+          <a id="downloadWebp" class="btn" href="#" download>Download WebP</a>
+          <button id="resetBtn" class="btn secondary" type="button">Try another image</button>
+        </div>
+      </div>
+
+      <div class="compare-wrap">
+        <div id="comparison" class="comparison" aria-label="Before and after comparison slider">
+          <span class="tag left">Original</span>
+          <span class="tag right">Processed</span>
+          <img id="originalImage" alt="Original uploaded jewelry image" />
+          <div id="processedLayer" class="processed-layer">
+            <img id="processedImage" alt="Processed jewelry image with replaced background" />
+          </div>
+          <div id="divider" class="divider">
+            <span class="knob"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const API_BASE = 'http://localhost:8000';
+      const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+      const MAX_SIZE_BYTES = 20 * 1024 * 1024;
+
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const fileMeta = document.getElementById('fileMeta');
+      const inlineError = document.getElementById('inlineError');
+      const statusBox = document.getElementById('statusBox');
+      const statusText = document.getElementById('statusText');
+      const errorPanel = document.getElementById('errorPanel');
+      const errorMessage = document.getElementById('errorMessage');
+      const tryAnotherBtn = document.getElementById('tryAnotherBtn');
+
+      const results = document.getElementById('results');
+      const metaLine = document.getElementById('metaLine');
+      const originalImage = document.getElementById('originalImage');
+      const processedImage = document.getElementById('processedImage');
+      const processedLayer = document.getElementById('processedLayer');
+      const comparison = document.getElementById('comparison');
+      const divider = document.getElementById('divider');
+      const downloadPng = document.getElementById('downloadPng');
+      const downloadWebp = document.getElementById('downloadWebp');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let selectedFile = null;
+      let originalPreviewUrl = '';
+      let processedPngUrl = '';
+      let processedWebpUrl = '';
+      let statusTimer = null;
+      let sliderPercent = 50;
+      let dragging = false;
+
+      const statusStages = [
+        'Uploading...',
+        'Running BiRefNet segmentation...',
+        'Generating background...',
+        'Compositing final image...'
+      ];
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        const units = ['KB', 'MB', 'GB'];
+        let val = bytes / 1024;
+        let idx = 0;
+        while (val >= 1024 && idx < units.length - 1) {
+          val /= 1024;
+          idx += 1;
+        }
+        return `${val.toFixed(2)} ${units[idx]}`;
+      }
+
+      function showInlineError(message) {
+        inlineError.textContent = message || '';
+      }
+
+      function showErrorPanel(message) {
+        errorMessage.textContent = message;
+        errorPanel.classList.add('visible');
+      }
+
+      function hideErrorPanel() {
+        errorPanel.classList.remove('visible');
+        errorMessage.textContent = '';
+      }
+
+      function setStatusVisible(visible) {
+        statusBox.classList.toggle('visible', visible);
+      }
+
+      function startStatusStages() {
+        let idx = 0;
+        statusText.textContent = statusStages[idx];
+        setStatusVisible(true);
+        if (statusTimer) {
+          clearInterval(statusTimer);
+        }
+        statusTimer = setInterval(() => {
+          idx = (idx + 1) % statusStages.length;
+          statusText.textContent = statusStages[idx];
+        }, 1200);
+      }
+
+      function stopStatusStages() {
+        if (statusTimer) {
+          clearInterval(statusTimer);
+          statusTimer = null;
+        }
+        setStatusVisible(false);
+      }
+
+      function resetUi() {
+        selectedFile = null;
+        fileInput.value = '';
+        fileMeta.textContent = '';
+        showInlineError('');
+        hideErrorPanel();
+        stopStatusStages();
+        results.classList.remove('visible');
+        metaLine.textContent = '';
+
+        if (originalPreviewUrl) {
+          URL.revokeObjectURL(originalPreviewUrl);
+          originalPreviewUrl = '';
+        }
+
+        processedPngUrl = '';
+        processedWebpUrl = '';
+        originalImage.removeAttribute('src');
+        processedImage.removeAttribute('src');
+        sliderPercent = 50;
+        applySlider();
+      }
+
+      function validateFile(file) {
+        if (!file) {
+          return 'No file selected.';
+        }
+        if (!ACCEPTED_TYPES.has(file.type)) {
+          return 'Unsupported file type. Please upload JPEG, PNG, or WebP.';
+        }
+        if (file.size > MAX_SIZE_BYTES) {
+          return 'File is larger than 20MB. Please choose a smaller image.';
+        }
+        return '';
+      }
+
+      function applySlider() {
+        const pct = Math.max(0, Math.min(100, sliderPercent));
+        processedLayer.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        divider.style.left = `calc(${pct}% - 1px)`;
+      }
+
+      function resizeComparisonToImage() {
+        if (!originalImage.naturalWidth || !originalImage.naturalHeight) {
+          return;
+        }
+
+        const maxWidth = Math.min(window.innerWidth * 0.92, 980);
+        const maxHeight = 500;
+        const ratio = originalImage.naturalWidth / originalImage.naturalHeight;
+
+        let width = maxWidth;
+        let height = width / ratio;
+        if (height > maxHeight) {
+          height = maxHeight;
+          width = height * ratio;
+        }
+
+        comparison.style.width = `${Math.round(width)}px`;
+        comparison.style.height = `${Math.round(height)}px`;
+      }
+
+      function updateSliderFromPointer(evt) {
+        const rect = comparison.getBoundingClientRect();
+        const x = evt.clientX - rect.left;
+        sliderPercent = (x / rect.width) * 100;
+        applySlider();
+      }
+
+      function installSliderHandlers() {
+        comparison.addEventListener('pointerdown', (evt) => {
+          if (!results.classList.contains('visible')) {
+            return;
+          }
+          dragging = true;
+          comparison.setPointerCapture(evt.pointerId);
+          updateSliderFromPointer(evt);
+        });
+
+        comparison.addEventListener('pointermove', (evt) => {
+          if (!dragging) {
+            return;
+          }
+          updateSliderFromPointer(evt);
+        });
+
+        comparison.addEventListener('pointerup', () => {
+          dragging = false;
+        });
+
+        comparison.addEventListener('pointercancel', () => {
+          dragging = false;
+        });
+      }
+
+      function parseApiError(payload, fallbackMessage) {
+        if (!payload) {
+          return fallbackMessage;
+        }
+        if (typeof payload.detail === 'string' && payload.detail.trim()) {
+          return payload.detail;
+        }
+        return fallbackMessage;
+      }
+
+      function loadImageElement(imgEl, src) {
+        return new Promise((resolve, reject) => {
+          imgEl.onload = () => resolve();
+          imgEl.onerror = () => reject(new Error('Failed to load image preview.'));
+          imgEl.src = src;
+        });
+      }
+
+      async function processSelectedFile() {
+        if (!selectedFile) {
+          return;
+        }
+
+        hideErrorPanel();
+        showInlineError('');
+        results.classList.remove('visible');
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        startStatusStages();
+
+        try {
+          const response = await fetch(`${API_BASE}/api/process-image`, {
+            method: 'POST',
+            body: formData
+          });
+
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(parseApiError(payload, 'Image processing failed.'));
+          }
+
+          processedPngUrl = `${API_BASE}${payload.output_url}`;
+          processedWebpUrl = processedPngUrl.replace(/\.png$/i, '.webp');
+
+          statusText.textContent = 'Finalizing preview...';
+
+          await Promise.all([
+            loadImageElement(originalImage, originalPreviewUrl),
+            loadImageElement(processedImage, processedPngUrl)
+          ]);
+
+          resizeComparisonToImage();
+          sliderPercent = 50;
+          applySlider();
+
+          const processingMs = Number(payload.processing_time_ms || 0).toFixed(2);
+          const confidence = Number(payload.mask_confidence || 0).toFixed(4);
+          const detectedText = payload.jewelry_detected ? 'Yes' : 'No';
+
+          metaLine.innerHTML = `Processing time: <b>${processingMs} ms</b> · Mask confidence: <b>${confidence}</b> · Jewelry detected: <b>${detectedText}</b>`;
+
+          downloadPng.href = processedPngUrl;
+          downloadPng.download = 'processed-jewelry.png';
+          downloadWebp.href = processedWebpUrl;
+          downloadWebp.download = 'processed-jewelry.webp';
+
+          results.classList.add('visible');
+        } catch (error) {
+          showErrorPanel(error instanceof Error ? error.message : 'Unexpected error while processing image.');
+        } finally {
+          stopStatusStages();
+        }
+      }
+
+      function onFileChosen(file) {
+        const validationMessage = validateFile(file);
+        if (validationMessage) {
+          showInlineError(validationMessage);
+          return;
+        }
+
+        selectedFile = file;
+        fileMeta.textContent = `${file.name} (${formatBytes(file.size)})`;
+        showInlineError('');
+
+        if (originalPreviewUrl) {
+          URL.revokeObjectURL(originalPreviewUrl);
+        }
+        originalPreviewUrl = URL.createObjectURL(file);
+
+        processSelectedFile();
+      }
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('keydown', (evt) => {
+        if (evt.key === 'Enter' || evt.key === ' ') {
+          evt.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (file) {
+          onFileChosen(file);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropZone.addEventListener(eventName, (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          dropZone.classList.add('dragging');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropZone.addEventListener(eventName, (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          dropZone.classList.remove('dragging');
+        });
+      });
+
+      dropZone.addEventListener('drop', (evt) => {
+        const file = evt.dataTransfer && evt.dataTransfer.files && evt.dataTransfer.files[0];
+        if (file) {
+          onFileChosen(file);
+        }
+      });
+
+      tryAnotherBtn.addEventListener('click', resetUi);
+      resetBtn.addEventListener('click', resetUi);
+      window.addEventListener('resize', resizeComparisonToImage);
+
+      installSliderHandlers();
+      applySlider();
+    })();
+  </script>
+</body>
+</html>

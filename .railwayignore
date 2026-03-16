@@ -1,0 +1,9 @@
+venv/
+venv_py38_backup_20260313_150130/
+__pycache__/
+outputs/
+service.log
+.vscode/
+index.html
+yolov8n-seg.pt
+BiRefNet/.git/
